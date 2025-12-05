@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英语文章分级分析器 (教师备课工具)</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4A6FA5;
+            --primary-light: #E3F2FD;
+            --success: #66BB6A;
+            --warning: #FFA726;
+            --danger: #EF5350;
+            --light: #F8F9FA;
+            --dark: #343A40;
+            --gray: #6C757D;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12);
+            overflow: hidden;
+        }
+        header {
+            background: linear-gradient(90deg, var(--primary) 0%, #2E4C7A 100%);
+            color: white;
+            padding: 30px 40px;
+            text-align: center;
+        }
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+            padding: 35px;
+        }
+        @media (min-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        .input-panel, .output-panel {
+            background: var(--light);
+            border-radius: 18px;
+            padding: 28px;
+            height: fit-content;
+        }
+        .panel-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--primary);
+            font-size: 1.5rem;
+            margin-bottom: 22px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eaeaea;
+        }
+        #textInput {
+            width: 100%;
+            min-height: 300px;
+            padding: 20px;
+            border: 2px solid #d1d9e6;
+            border-radius: 14px;
+            font-size: 1.1rem;
+            line-height: 1.7;
+            resize: vertical;
+            transition: border 0.3s;
+            margin-bottom: 22px;
+            background: white;
+        }
+        #textInput:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(74, 111, 165, 0.2);
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 18px;
+            background: var(--success);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            background: #5aaf5f;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 15px rgba(102, 187, 106, 0.4);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 14px;
+            padding: 22px 18px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            border-top: 5px solid var(--primary);
+        }
+        .stat-card.warning { border-top-color: var(--warning); }
+        .stat-card.danger { border-top-color: var(--danger); }
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 8px;
+            color: var(--dark);
+        }
+        .stat-label {
+            font-size: 0.95rem;
+            color: var(--gray);
+        }
+        .result-section {
+            margin-bottom: 28px;
+        }
+        .result-section h3 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--dark);
+            margin-bottom: 18px;
+            font-size: 1.3rem;
+        }
+        .word-list {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            max-height: 220px;
+            overflow-y: auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            border: 1px solid #eaeaea;
+        }
+        .word-tag {
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            display: inline-block;
+        }
+        .word-tag.over {
+            background: #FFECB3;
+            color: #FF8F00;
+        }
+        #difficultyLevel {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(90deg, #E3F2FD, #F3E5F5);
+            border-radius: 14px;
+            margin-top: 10px;
+        }
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: var(--gray);
+            border-top: 1px solid #eee;
+            font-size: 0.95rem;
+            background: #fafafa;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: var(--primary);
+        }
+        .loading i {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-chart-line"></i> 英语文章分级分析器</h1>
+            <p class="subtitle">基于 PEP 小学(3-6) 及 人教版初中(7-9) 词汇库 · 教师永久备课工具</p>
+        </header>
+
+        <div class="main-content">
+            <section class="input-panel">
+                <h2 class="panel-title"><i class="fas fa-keyboard"></i> 输入文章</h2>
+                <textarea id="textInput" placeholder="请将需要分析的英文文章粘贴到这里...
+
+例如：
+The giant panda is a bear native to China. It is easily recognized by the large, distinctive black patches around its eyes, over the ears, and across its round body. Although it belongs to the order Carnivora, the giant panda's diet is over 99% bamboo."></textarea>
+                <button class="btn" id="analyzeBtn" onclick="analyzeText()">
+                    <i class="fas fa-search"></i> 开始分析文章
+                </button>
+                <div class="loading" id="loadingIndicator">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <p>正在分析词汇，请稍候...</p>
+                </div>
+            </section>
+
+            <section class="output-panel">
+                <h2 class="panel-title"><i class="fas fa-chart-pie"></i> 分析报告</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalWords">0</div>
+                        <div class="stat-label">总词汇数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="primaryWords">0</div>
+                        <div class="stat-label">小学词汇</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="juniorWords">0</div>
+                        <div class="stat-label">初中词汇</div>
+                    </div>
+                    <div class="stat-card danger">
+                        <div class="stat-value" id="unknownWords">0</div>
+                        <div class="stat-label">超纲词汇</div>
+                    </div>
+                </div>
+
+                <div class="result-section">
+                    <h3><i class="fas fa-graduation-cap"></i> 推测难度等级</h3>
+                    <div id="difficultyLevel">--</div>
+                </div>
+
+                <div class="result-section">
+                    <h3><i class="fas fa-exclamation-triangle"></i> 超纲词汇列表</h3>
+                    <div class="word-list" id="unknownWordList">
+                        <span class="word-tag over">分析后将显示在此处</span>
+                    </div>
+                </div>
+
+                <div class="result-section">
+                    <h3><i class="fas fa-lightbulb"></i> 使用提示</h3>
+                    <p style="color: var(--gray); font-size: 0.95rem; padding: 12px; background: #f9f9f9; border-radius: 10px;">
+                        <i class="fas fa-info-circle"></i> 本工具词库基于 PEP 小学(3-6年级) 和人教版初中(7-9年级) 核心词汇构建。分析结果可作为评估文章适读性的重要参考。
+                    </p>
+                </div>
+            </section>
+        </div>
+
+        <footer>
+            <p>英语教学辅助工具 | 永久链接，随时使用 | © 2023 | 版本: MVP 1.0</p>
+            <p style="margin-top: 8px; font-size: 0.85rem;">提示：请将此页添加到浏览器书签，方便下次备课使用。</p>
+        </footer>
+    </div>
+
+    <script>
+        // ==================== 核心词库定义 ====================
+        // 注：此为MVP演示版词库，实际可扩展至数千词
+        const vocabularyDB = {
+            // 小学 PEP 3-6 年级核心词汇 (示例)
+            primary: new Set([
+                "a", "about", "after", "all", "am", "an", "and", "animal", "apple", "are", "at", "baby", "back", "ball", "banana", "be", "bear", "beautiful", "bed", "big", "bird", "birthday", "black", "blue", "body", "book", "box", "boy", "bread", "brother", "brown", "but", "by", "cake", "can", "car", "cat", "chair", "chicken", "child", "children", "china", "chinese", "city", "class", "clean", "clock", "close", "clothes", "coat", "color", "come", "computer", "cook", "cool", "dad", "day", "desk", "dinner", "do", "dog", "doll", "door", "down", "draw", "drink", "duck", "ear", "eat", "egg", "eight", "elephant", "english", "eye", "face", "family", "father", "find", "fish", "five", "floor", "flower", "food", "foot", "for", "four", "friend", "from", "fruit", "fun", "game", "garden", "get", "girl", "go", "good", "green", "hair", "hand", "happy", "has", "have", "he", "head", "hello", "help", "her", "here", "him", "his", "home", "horse", "house", "how", "i", "in", "is", "it", "its", "jump", "like", "little", "look", "make", "me", "mother", "my", "name", "new", "no", "not", "now", "on", "one", "open", "or", "orange", "our", "out", "panda", "pen", "pencil", "pet", "pig", "play", "please", "red", "run", "school", "see", "she", "sing", "sister", "six", "small", "some", "song", "student", "teacher", "thank", "that", "the", "this", "three", "to", "too", "two", "up", "us", "water", "we", "what", "where", "who", "window", "with", "yellow", "yes", "you", "your"
+            ]),
+            // 初中 7-9 年级核心词汇 (基于你提供的种子扩展)
+            junior: new Set([
+                "fiction", "fever", "feeling", "fear", "fan", "fallen", "fairness", "fair", "explain", "excitement", "excited", "excite", "especially", "equator", "endangered", "encourage", "emperor", "elder", "due", "drop", "door", "disneyland", "disabled", "difficulty", "case", "central", "ceremony", "chain", "chalk", "chance", "chemistry", "choice", "chopsticks", "christmas", "circle", "clay", "clerk", "coach", "coal", "coast", "coat", "coin", "community", "competitor", "complete", "congratulate", "connect", "connect with", "convenient", "conversation", "cookie", "corner", "correct", "cost", "costume", "cotton", "courage", "course", "cream", "creativity", "crispy", "cruel", "cry", "custom", "customer", "cut off", "daily", "dare", "dead", "deal with", "degree", "dessert", "dialogue", "direct", "direction", "director", "disappoint", "disbelief", "discover", "discovery", "divide", "divide into", "documentary", "double", "doubt", "drama", "drop by", "earring", "earthquake", "east", "eastern",
+                // 扩展词汇
+                "environment", "protect", "discover", "improve", "difficult", "however", "because", "should", "might", "information", "system", "experience", "government", "develop", "modern", "traditional", "advantage", "disadvantage", "pollution", "population", "reason", "society", "technology", "transport", "waste", "resource", "increase", "decrease", "describe", "explain", "discuss", "opinion", "suggest"
+            ])
+        };
+
+        // ==================== 核心分析函数 ====================
+        function analyzeText() {
+            const inputText = document.getElementById('textInput').value.trim();
+            if (!inputText) {
+                alert('请输入或粘贴需要分析的英文文章。');
+                return;
+            }
+
+            // 显示加载指示器
+            const loadingEl = document.getElementById('loadingIndicator');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            loadingEl.style.display = 'block';
+            analyzeBtn.style.display = 'none';
+
+            // 模拟分析过程的轻微延迟，让体验更自然
+            setTimeout(() => {
+                performAnalysis(inputText);
+                loadingEl.style.display = 'none';
+                analyzeBtn.style.display = 'flex';
+            }, 600);
+        }
+
+        function performAnalysis(text) {
+            // 1. 文本清洗与分词（简单版本）
+            let words = text.toLowerCase()
+                .replace(/[^\w\s]/g, ' ') // 将标点替换为空格
+                .replace(/\s+/g, ' ')     // 合并多余空格
+                .trim()
+                .split(' ');
+
+            // 过滤掉空字符串和纯数字
+            words = words.filter(word => word.length > 0 && !/^\d+$/.test(word));
+
+            const total = words.length;
+            let primaryCount = 0;
+            let juniorCount = 0;
+            const unknownWords = [];
+
+            // 2. 分级匹配
+            words.forEach(word => {
+                // 检查短语（简单匹配，后续可优化）
+                let found = false;
+                if (word.includes('_')) { // 处理可能的连词形式
+                    const phrase = word.replace('_', ' ');
+                    if (vocabularyDB.junior.has(phrase)) {
+                        juniorCount++;
+                        found = true;
+                    }
+                }
+
+                if (!found) {
+                    if (vocabularyDB.primary.has(word)) {
+                        primaryCount++;
+                    } else if (vocabularyDB.junior.has(word)) {
+                        juniorCount++;
+                    } else {
+                        // 简单词形还原（非常基础，仅用于演示）
+                        const baseWord = word.replace(/ies$/, 'y').replace(/es$/, '').replace(/s$/, '').replace(/ing$/, '').replace(/ed$/, '');
+                        if (vocabularyDB.primary.has(baseWord) || vocabularyDB.junior.has(baseWord)) {
+                            // 如果是变形词，计入对应级别
+                            if (vocabularyDB.primary.has(baseWord)) primaryCount++;
+                            else juniorCount++;
+                        } else {
+                            // 确认为超纲词
+                            if (!unknownWords.includes(word) && word.length > 1) {
+                                unknownWords.push(word);
+                            }
+                        }
+                    }
+                }
+            });
+
+            const unknownCount = unknownWords.length;
+            const knownCount = primaryCount + juniorCount;
+
+            // 3. 更新UI显示结果
+            document.getElementById('totalWords').textContent = total;
+            document.getElementById('primaryWords').textContent = primaryCount;
+            document.getElementById('juniorWords').textContent = juniorCount;
+            document.getElementById('unknownWords').textContent = unknownCount;
+
+            // 4. 推测难度等级
+            const difficultyEl = document.getElementById('difficultyLevel');
+            let difficulty = '--';
+            let color = '';
+
+            if (total === 0) {
+                difficulty = '无有效文本';
+            } else {
+                const primaryRatio = primaryCount / total;
+                const juniorRatio = juniorCount / total;
+                const unknownRatio = unknownCount / total;
+
+                if (unknownRatio > 0.15) {
+                    difficulty = '高中或以上';
+                    color = '#EF5350';
+                } else if (juniorRatio > 0.4) {
+                    difficulty = '初中 (8-9年级)';
+                    color = '#FFA726';
+                } else if (juniorRatio > 0.15) {
+                    difficulty = '初中 (7年级)';
+                    color = '#42A5F5';
+                } else if (primaryRatio > 0.7) {
+                    difficulty = '小学 (5-6年级)';
+                    color = '#66BB6A';
+                } else {
+                    difficulty = '小学 (3-4年级)';
+                    color = '#66BB6A';
+                }
+            }
+            difficultyEl.textContent = difficulty;
+            difficultyEl.style.color = color;
+
+            // 5. 显示超纲词
+            const unknownListEl = document.getElementById('unknownWordList');
+            unknownListEl.innerHTML = '';
+            if (unknownWords.length > 0) {
+                unknownWords.sort().forEach(word => {
+                    const tag = document.createElement('span');
+                    tag.className = 'word-tag over';
+                    tag.textContent = word;
+                    unknownListEl.appendChild(tag);
+                });
+            } else {
+                unknownListEl.innerHTML = '<span class="word-tag" style="background:#E8F5E9;color:#66BB6A;">无超纲词汇，文章难度适中。</span>';
+            }
+
+            // 6. 滚动到结果区域（在移动端体验更好）
+            document.querySelector('.output-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // 初始化示例文本分析（页面加载时自动运行）
+        window.onload = function() {
+            const sampleText = document.getElementById('textInput').value;
+            if (sampleText.trim().length > 50) {
+                // 稍等页面渲染完成
+                setTimeout(() => performAnalysis(sampleText), 300);
+            }
+        };
+    </script>
+</body>
+</html>
